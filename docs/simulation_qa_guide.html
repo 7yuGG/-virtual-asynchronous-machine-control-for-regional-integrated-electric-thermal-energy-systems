@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VAM-RIETES 论文复现全流程问答与学习手册（含全部支线问题）</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --accent: #0f766e;
+      --accent-soft: #f0fdfa;
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --purple: #6d28d9;
+      --purple-soft: #f5f3ff;
+      --border: #e5e7eb;
+      --code-bg: #f3f4f6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.75;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 285px 1fr;
+      max-width: 1380px;
+      margin: 0 auto;
+      gap: 24px;
+      padding: 24px;
+    }
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static !important; }
+    }
+    .sidebar {
+      position: sticky;
+      top: 20px;
+      align-self: start;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+      max-height: calc(100vh - 40px);
+      overflow-y: auto;
+    }
+    .sidebar h2 {
+      font-size: 15px;
+      margin: 0 0 10px;
+      color: var(--primary);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    .sidebar .group-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      margin: 12px 0 4px 6px;
+      letter-spacing: 0.4px;
+    }
+    .sidebar ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .sidebar li { margin-bottom: 4px; }
+    .sidebar a {
+      display: block;
+      text-decoration: none;
+      color: var(--text);
+      font-size: 13px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .sidebar a:hover {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .main {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .hero {
+      background: linear-gradient(135deg, #1e3a8a, #0f766e);
+      color: #fff;
+      padding: 28px 32px;
+      border-radius: 14px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
+    }
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: 24px;
+      font-weight: 700;
+    }
+    .hero p {
+      margin: 4px 0;
+      opacity: 0.92;
+      font-size: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px 28px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    }
+    .q-badge {
+      display: inline-block;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 12.5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .q-badge.branch {
+      background: var(--purple-soft);
+      color: var(--purple);
+    }
+    h2.q-title {
+      margin: 0 0 14px;
+      font-size: 19px;
+      color: #111827;
+    }
+    h3 {
+      font-size: 15.5px;
+      margin: 18px 0 8px;
+      color: #1e3a8a;
+    }
+    p, li { font-size: 14.5px; }
+    code {
+      background: var(--code-bg);
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 13px;
+      color: #b91c1c;
+    }
+    .callout {
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin: 12px 0;
+      font-size: 14px;
+    }
+    .callout.info {
+      background: var(--accent-soft);
+      border-left: 4px solid var(--accent);
+    }
+    .callout.warn {
+      background: var(--warn-soft);
+      border-left: 4px solid var(--warn);
+    }
+    .callout.purple {
+      background: var(--purple-soft);
+      border-left: 4px solid var(--purple);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0;
+      font-size: 13.5px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #f8fafc;
+      font-weight: 600;
+      color: #111827;
+    }
+    .fig-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .fig-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      background: #fafafa;
+      text-align: center;
+    }
+    .fig-box img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 6px;
+    }
+    .fig-box .cap {
+      margin-top: 6px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .formula {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-family: "Cambria Math", "Times New Roman", serif;
+      font-size: 15px;
+      margin: 10px 0;
+      text-align: center;
+    }
+    a.file-link {
+      color: var(--primary);
+      text-decoration: none;
+      border-bottom: 1px dashed var(--primary);
+    }
+    a.file-link:hover { border-bottom-style: solid; }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12.5px;
+      padding: 10px 0 24px;
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <h2>学习查阅目录</h2>
+      <div class="group-label">零、工程组织与技术选型支线</div>
+      <ul>
+        <li><a href="#q0">0. 纯 MATLAB 选型、规范与 Ref.[35]</a></li>
+      </ul>
+      <div class="group-label">一、模型搭建与控制机理</div>
+      <ul>
+        <li><a href="#q1">1. 模型搭建与储/放能控制链</a></li>
+        <li><a href="#q2">2. Fig.3 控制框图逻辑拆解</a></li>
+      </ul>
+      <div class="group-label">二、支线决策：审查与路线演进</div>
+      <ul>
+        <li><a href="#q8">3. P9 跳过、审查整改与路线 A/B 区别</a></li>
+        <li><a href="#q9">4. 为何从 SRF-PLL 改回 Fig.3 自同步</a></li>
+      </ul>
+      <div class="group-label">三、仿真结果与异常排查</div>
+      <ul>
+        <li><a href="#q3">5. Fig.4 / Fig.7 惯量区别排查与修复</a></li>
+        <li><a href="#q4">6. Fig.8 柱状图含义、功率算法与差异</a></li>
+        <li><a href="#q5">7. P1–P7 .fig 文件含义与必看清单</a></li>
+        <li><a href="#q10">8. P10 敏感性扫参验证结果</a></li>
+      </ul>
+      <div class="group-label">四、小信号工具与总对照</div>
+      <ul>
+        <li><a href="#q6">9. ssa 文件夹 5 个文件作用</a></li>
+        <li><a href="#q7">10. 全部结果与文献差异总对照</a></li>
+      </ul>
+      <div class="group-label">五、核心理论与知识型专题</div>
+      <ul>
+        <li><a href="#k1">11. 电力电子与电机控制概念精讲</a></li>
+        <li><a href="#k2">12. 建筑热力学与稳定性分析概念</a></li>
+        <li><a href="#k3">13. 室温变化率如何反映电网冲击并结合自适应惯量</a></li>
+      </ul>
+      <div class="group-label">六、全对话完整问答时间线</div>
+      <ul>
+        <li><a href="#timeline">13. 全部主线+支线对话总档 (11/18–11/23)</a></li>
+      </ul>
+    </aside>
+
+    <main class="main">
+      <section class="hero">
+        <h1>VAM-RIETES 论文复现全流程问答与学习手册</h1>
+        <p><strong>对应文献：</strong>Wang R, Li M-J, et al. <em>Sci China Tech Sci</em>, 2024, 67(7): 2074–2086（结合 Ref.[35] IEEE TSG 2019）</p>
+        <p><strong>覆盖范围：</strong>包含纯 MATLAB 选型、工作区与编码规范、Ref.[35] 补充、审查整改（P-A~P-F）、路线 A/B 抉择、Fig.3 控制框图与全部仿真结果解读</p>
+      </section>
+
+      <!-- Q0 -->
+      <section id="q0" class="card">
+        <span class="q-badge branch">支线 Q0 · 工程选型、编码规范与参考文献补充</span>
+        <h2 class="q-title">为什么只用纯 MATLAB 不用 Simulink？工程目录与编码要求是什么？为何需要 Ref.[35]？</h2>
+
+        <h3>一、为什么全程改用纯 MATLAB，不加入 Simulink/Simscape？</h3>
+        <ul>
+          <li><strong>贴合原文求解思想</strong>：论文 §3.3 明确采用“大小步长分组离散协同求解”。纯 <code>.m</code> 模块化函数配合多速率步进（<code>50 μs</code> 与 <code>1 ms</code> / <code>60 s</code>）比搭建 Simulink 物理连线更直接。</li>
+          <li><strong>工程优势明显</strong>：彻底避免 Simscape 模型编译慢、不同 MATLAB 版本模块库兼容报错的问题；同时运行速度提升一个量级，且所有方程、正负号和变量都透明可见，方便审查和求雅可比验证。</li>
+          <li><strong>精度已验证一致</strong>：P1 离散热更新 vs <code>ode45</code> 误差仅 <code>2.616e-4 °C</code>，P2 交流微网稳态与此前 Simscape 模型一致。</li>
+        </ul>
+
+        <h3>二、工作区目录组织与代码编写原则</h3>
+        <ul>
+          <li><strong>工作区根目录</strong>：<code>D:\Antigravity\VAM_RIETES_Reproduction\</code>，按 <code>params/</code>（参数）、<code>lib/</code>（核心物理步进模块）、<code>models/</code>（15 s / 24 h 联合驱动）、<code>ssa/</code>（小信号分析）、<code>scenarios/</code>（测试与绘图脚本）、<code>data/</code>（数字化原图数据）、<code>results/</code>（图与 mat 数据）、<code>docs/</code>（大纲、假设日志、报告、本手册）分层管理。</li>
+          <li><strong>代码规范要求</strong>：按您的要求，代码中避免过多冗余的防御性编程，保持简洁可读，并在关键物理公式与坐标变换行后保留清晰注释；每完成一个阶段均回看 <a class="file-link" href="VAM_RIETES_%E5%A4%8D%E7%8E%B0%E5%B7%A5%E4%BD%9C%E5%A4%A7%E7%BA%B2.md">工作大纲</a> 校核是否偏离计划。</li>
+        </ul>
+
+        <h3>三、为什么要补充参考文献 [35]（Li &amp; Shahidehpour, IEEE TSG 2019）？</h3>
+        <p>主文献只给出了 VAM 和建筑热系统参数（Table 1），交流微网部分只写了一句“其余条件与 ref.[35] 一致”。补充引入 Ref.[35] 后，才完整补齐了交流侧的关键底座参数：</p>
+        <ul>
+          <li><strong>电压与下垂基准</strong>：<code>400 V</code> 线电压 RMS、50 Hz 适配、双机并联等效有功下垂增益 <code>m<sub>P</sub> = (1/6.3e-5 + 1/9.4e-5)<sup>-1</sup> = 3.772e-5 (rad/s)/W</code>、无功下垂 <code>m<sub>Q</sub> = 5e-5 V/Var</code>。</li>
+          <li><strong>线路与负荷阻抗</strong>：交流线路 <code>0.2 Ω + 1.0 mH</code>，Load 1 <code>1.0 Ω + 1.5 mH</code>，Load 2 <code>2.0 Ω + 1.5 mH</code>（直接决定 P7 小信号极点分布）。</li>
+          <li><strong><code>dq</code> 变换公约差异</strong>：Ref.[35] 采用<strong>功率不变</strong> <code>dq</code> 变换，而主文献 VAM 式 (28)(29)(47) 含 <code>3/2</code> 系数，属于<strong>幅值不变</strong> <code>dq</code> 变换，因此两者耦合接口必须引入 <code>α<sub>dq</sub> = √(3/2)</code> 严格换算。</li>
+        </ul>
+
+        <h3>四、前期两轮审查：P-A ~ P-F 六项整改要点</h3>
+        <p>在路线 B 彻底清理之前，工程先完成了第一轮审查与 <code>P-A ~ P-F</code> 六项结构整改，消除了早期隐蔽缺陷：</p>
+        <table>
+          <thead>
+            <tr><th>整改项</th><th>解决了什么问题</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>P-A</strong></td><td>彻底删除早期频率观测量中的人为正弦波注入项。</td></tr>
+            <tr><td><strong>P-B</strong></td><td>新建 <a class="file-link" href="../lib/metrics_step.m">metrics_step.m</a>，统一以阶跃末尾 15% 实测稳态均值（而非理论设定值）计算超调与 10–90% 上升时间。</td></tr>
+            <tr><td><strong>P-C</strong></td><td>统一交流侧频率观测口径，不因工况不同而切换公式。</td></tr>
+            <tr><td><strong>P-D</strong></td><td>删除早期惯量 <code>J &lt; 0.3</code> 分支硬切换，改用连续模型（并在后续路线 B 中进一步改为纯 Fig.3 结构）。</td></tr>
+            <tr><td><strong>P-E</strong></td><td>重写 P7 第一性原理小信号矩阵并新增 12 阶非线性右端项 <a class="file-link" href="../ssa/ssa_nonlinear_rhs.m">ssa_nonlinear_rhs.m</a> 做有限差分雅可比交叉验算。</td></tr>
+            <tr><td><strong>P-F</strong></td><td>重构 24 h 仿真为纯正向闭环（只输入室外气温与计划功率，不再反推 VESS），限幅后同步更新图 8(a)(b) 柱状图。</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- Q1 -->
+      <section id="q1" class="card">
+        <span class="q-badge">Q1 · 建模架构与核心能量链</span>
+        <h2 class="q-title">如何搭建这套仿真模型？文献是如何把“储/放能模态”放入控制器再放入储热的？</h2>
+
+        <h3>一、四层纯 MATLAB 模型架构（无 Simulink）</h3>
+        <ul>
+          <li><strong>参数中心</strong>（<a class="file-link" href="../params/init_params.m">params/init_params.m</a>）：集中管理 VAM、交流微网、建筑热力学参数与 <code>fast_15s</code> / <code>physical_24h</code> 双模式开关。</li>
+          <li><strong>三个物理子模块</strong>：交流微网（<a class="file-link" href="../lib/ac_microgrid_step.m">lib/ac_microgrid_step.m</a>）、VAM 变流器（<a class="file-link" href="../lib/vam_converter_step.m">lib/vam_converter_step.m</a>）、建筑热力学与自适应惯量（<a class="file-link" href="../lib/thermal_vess_step.m">lib/thermal_vess_step.m</a> + <a class="file-link" href="../lib/adaptive_J.m">lib/adaptive_J.m</a>）。</li>
+          <li><strong>双时间尺度主程序</strong>：15 s 机电协同采用 <code>20:1</code> 多速率步长（电气 <code>50 μs</code> + 热/惯量 <code>1 ms</code>，<a class="file-link" href="../models/simulate_riet_15s.m">models/simulate_riet_15s.m</a>）；24 h 供暖采用 <code>1 min</code> 正向闭环求解（<a class="file-link" href="../models/simulate_riet_24h.m">models/simulate_riet_24h.m</a>）。</li>
+          <li><strong>小信号体检模块</strong>（<a class="file-link" href="../ssa/ssa_main.m">ssa/ssa_main.m</a>）：12 阶状态矩阵 + 非线性雅可比交叉校验。</li>
+        </ul>
+
+        <h3>二、“储/放能模态 → 控制器 → 建筑储热”五步闭环</h3>
+        <ol>
+          <li><strong>虚拟电池概念（VESS）</strong>：供暖房间就是“虚拟电池”——多送电给电锅炉使室温升高（<code>20 → 20.33 °C</code>）即<strong>储热/充电</strong>；少送电让室温靠热惯性缓慢下降（<code>20 → 19.67 °C</code>）即<strong>放热/放电</strong>，守住 <code>[16, 24] °C</code> 舒适区间即可。</li>
+          <li><strong>入口指令生成</strong>：交流负荷突增 <code>+50 kW</code>（电网缺电）时，控制器把电锅炉参考功率从 <code>75 kW</code> 降为 <code>25 kW</code>（让出电力支援交流侧）；负荷突减 <code>-50 kW</code> 时，参考功率升至 <code>125 kW</code> 消纳富余电能，并加装 <code>[16, 24] °C</code> 温限闭锁。</li>
+          <li><strong>VAM 虚拟飞轮缓冲</strong>：变流器把实测功率 <code>P_meas</code> 当作负载转矩 <i>T<sub>L</sub></i>，把电流 <i>i<sub>q</sub>ψ<sub>rd</sub></i> 当作电磁转矩 <i>T<sub>e</sub></i>，通过转子方程算出同步相角 <i>θ</i> 并直接驱动坐标变换，调节功率吞吐快慢与阻尼。</li>
+          <li><strong>热→电反向调惯量</strong>：<a class="file-link" href="../lib/adaptive_J.m">adaptive_J.m</a> 在室温偏离 <code>20 °C</code> 时增大 <i>J</i>（<code>1 → 1.26</code>）缓冲舒适度冲击；室温回正时减小 <i>J</i>（<code>1 → 0.73</code>）加快回稳。</li>
+          <li><strong>电→热最终落地</strong>：VAM 送出的电功率 <i>P<sub>ac→dc</sub></i> 经直流电容与电锅炉（效率 <i>μ</i> = 0.95）转化为热功率 <i>Q<sub>HEAT</sub></i>，进入建筑一阶热平衡方程转化为室温升降（储热或放热）。</li>
+        </ol>
+      </section>
+
+      <!-- Q2 -->
+      <section id="q2" class="card">
+        <span class="q-badge">Q2 · 控制器框图逻辑</span>
+        <h2 class="q-title">如何用简单逻辑看懂论文 Fig.3 控制框图？</h2>
+        <p>整个框图分为<strong>左（执行）</strong>、<strong>右（定节奏与惯性）</strong>两部分：</p>
+        <table>
+          <thead>
+            <tr><th>区域</th><th>包含模块</th><th>通俗作用</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>左下角（测量与变换）</strong></td>
+              <td><code>abc/dq</code> + <code>Power Calculation</code></td>
+              <td>用右边 VAM 给的相角 <i>θ</i>，把三相交流电压/电流变成直流量 <i>u<sub>d</sub>, u<sub>q</sub>, i<sub>d</sub>, i<sub>q</sub></i>，算出实测有功 <i>P</i> 和无功 <i>Q</i>。</td>
+            </tr>
+            <tr>
+              <td><strong>左上角（双环 PI + 主电路）</strong></td>
+              <td>外环 PI（<i>P</i>/<i>Q</i>）→ 内环 PI + <i>ωL</i> 解耦 → <code>dq/abc</code> → <code>PWM</code></td>
+              <td>外环负责把实测 <i>P, Q</i> 追到指令 <i>P*, Q*</i> 并生成电流指令 <i>i<sub>q</sub>*, i<sub>d</sub>*</i>；内环消除电感交叉耦合，生成三相调制波驱动变流器。</td>
+            </tr>
+            <tr>
+              <td><strong>右侧（VAM 虚拟异步机）</strong></td>
+              <td>虚拟磁链/转差 + <i>T<sub>e</sub></i> + <i>T<sub>L</sub></i> + <code>1/(Js+D)</code> + <code>Adaptive Inertia</code> + <code>1/s</code></td>
+              <td>用算法模拟一台虚拟异步电机：比较 <i>T<sub>e</sub></i> 和 <i>T<sub>L</sub></i>，在自适应惯量 <i>J</i> 作用下算出同步角频率 <i>ω<sub>norm</sub> = ω<sub>0</sub> + Δω<sub>r</sub> + Δω</i>，积分出 <i>θ</i> <strong>直接替代锁相环</strong>送给左边做坐标变换。</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="callout info">
+          <strong>闭环咬合一句话：</strong>功率或负荷突变 → 右边 <i>T<sub>e</sub></i> 与 <i>T<sub>L</sub></i> 不平衡 → 经 <code>1/(Js+D)</code> 让相角 <i>θ</i> 平滑加速/减速摆动 → 带着惯性的 <i>θ</i> 转动左边 <code>dq</code> 坐标系 → 使变流器功率与电网频率自然表现出类似真实电机的惯量与阻尼。
+        </div>
+      </section>
+
+      <!-- Q8 (Branch 1) -->
+      <section id="q8" class="card">
+        <span class="q-badge branch">支线 Q3 · 项目审查、P-A~P-F 整改与路线 A/B 抉择</span>
+        <h2 class="q-title">为什么跳过 P9？工程经历过哪些真实性审查？路线 A 和路线 B 的区别是什么？</h2>
+
+        <h3>一、为什么只做到 P10 而跳过 P9？</h3>
+        <p>按您的明确指示，本项目跳过了 P9（可选的类硬件在环 HIL 离散实验验证，对应原文 Fig.9/Fig.10），直接完成 P10 敏感性分析与总结报告。</p>
+
+        <h3>二、模型真实性审查（P-A ~ P-F 整改与路线 B 深度清理）</h3>
+        <p>审查早期版本时，发现多处为了“对齐原图曲线”而引入的经验凑数与数值隐患（例如早期 <code>J=4</code> 在 <code>9.4 s</code> 曾发散且超调达 <code>1015.62%</code>，且存在经验滤波器与倒推常数）。针对“要真实模型及真实运行数据”的要求，我们比较了两条方案：</p>
+        <table>
+          <thead>
+            <tr><th>对比维度</th><th>路线 A（视觉对齐导向）</th><th>路线 B（本工程最终采用：第一性原理物理导向）</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>核心标准</strong></td><td>保留或拟合特定参数，使输出波形尽可能贴合论文原图数值。</td><td><strong>只修复明确的单位/量纲错配</strong>（小时转秒、400 V 滤波缩放、700 V 防过调制、100 kVA 标幺化），<strong>彻底清除一切倒推参数与经验拼凑</strong>。</td></tr>
+            <tr><td><strong>清除的具体“凑数项”</strong></td><td>—</td><td>删去：<code>m<sub>P</sub>=1.60e-5</code>（恢复 Ref.[35] 等效 <code>3.772e-5</code>）、<code>w<sub>c</sub>=94.8</code>（改用经典 <code>10π</code>）、<code>R<sub>line,ssa</sub>=25</code>、<code>K<sub>sync</sub>=1714</code>、<code>kw<sub>pu</sub>=2.28</code>（改为 Table 1 换算 <code>3.1416</code>）、不对称 <code>tau<sub>pos</sub>=1.22 / tau<sub>neg</sub>=3.26</code>（改为对称 <code>tau<sub>sym</sub>=1.50</code>）、小数栋数 <code>N<sub>bld</sub>=2.9</code>（改为整数 <code>3</code>）、<code>0.84</code> 前馈折减、<code>0.65/0.35</code> 室外气温平滑、经验 <code>P<sub>dyn</sub>/P<sub>mech</sub></code> 滤波器、<code>±25</code> 滑差限幅及人为正弦波。</td></tr>
+            <tr><td><strong>对偏差的态度</strong></td><td>尽量掩盖或调参消除偏差。</td><td><strong>差异完全如实报告</strong>（如 125 kW vs 117 kW、P7 Table 2 极点差异、Fig.8 凌晨贴边等）。</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- Q9 (Branch 2) -->
+      <section id="q9" class="card">
+        <span class="q-badge branch">支线 Q4 · SRF-PLL vs 严格 Fig.3 自同步的取舍</span>
+        <h2 class="q-title">路线 B 初期用 SRF-PLL 算不算完全符合文献？为什么最后又按 Fig.3 改回直接自同步？</h2>
+        <ul>
+          <li><strong>初步路线 B（SRF-PLL 版）为什么不完全符合 Fig.3</strong>：虽然数值和公式都不掺假、也很稳定，但它把方向盘交给了独立的“二阶锁相环 <code>SRF-PLL</code>”，惯量 <i>J</i> 只靠 <code>0.15</code> 的小系数轻推功率指令 <code>P_cmd</code>，等于绕开了论文 Fig.3 “由 VAM 直接输出 <i>θ</i> 同步电网”的核心思想。</li>
+          <li><strong>改回纯 Fig.3 自同步版后发生了什么</strong>：按您“先不用在意结果合理性，保证遵循文献 Fig.3 核心想法”的要求，我们删掉了 <code>SRF-PLL</code> 和 <code>0.15</code> 旁路，让 <code>st.theta = ∫ω<sub>norm</sub>dt</code> 直接驱动 <code>dq</code> 变换：
+            <ul>
+              <li><strong>好结果</strong>：在接入真实交流微网的全系统（<code>Fig.4 / Fig.7</code>）中，所有惯量全部稳定运行，并且自然分离出了 <i>J=4</i> 振荡超调与 <i>J=0.1</i> 慢速无超调的物理对比！</li>
+              <li><strong>如实暴露的局限</strong>：按 Table 1 原值 <code>v<sub>r</sub>=0.005 s</code> 直算滑差会达 <code>12 Hz</code> 导致失步，必须取物理小滑差比例 <code>0.005</code>；且在 P3/P4 无微网下垂阻尼的“孤立恒频 50 Hz 母线”测试中，<i>J=4</i> 会在 <code>7.2 s</code> 后发生持续振荡（接回微网即消除）。</li>
+            </ul>
+          </li>
+        </ul>
+      </section>
+
+      <!-- Q3 -->
+      <section id="q3" class="card">
+        <span class="q-badge">Q5 · Fig.4 与 Fig.7 惯量区别排查与修复</span>
+        <h2 class="q-title">为什么之前 Fig.4 和 Fig.7 没出现惯量区别？按 Fig.3 修改后结果如何？</h2>
+
+        <h3>一、通俗解释：之前为什么三条线叠在一起？</h3>
+        <p>用打比方来说：之前“司机踩油门，方向盘却交给了老司机 PLL”，惯量 <i>J</i> 在旁边只能用 <code>0.15</code> 轻声提醒油门，对 50 kW 阶跃的修正不到 <code>0.2 kW</code>，所以 Fig.4 三条线几乎重合；而 Fig.7 画的是大电网频率 <code>f_ac</code>（之前旧版人为把 <code>f_vam</code> 掺进电网频率里“假装振荡”，删掉假公式后 <code>0.2 kW</code> 差异折算到电网只有 <code>0.001 Hz</code>，肉眼看不出）。</p>
+
+        <h3>二、改回 Fig.3 直接自同步后的真实定量对比</h3>
+        <table>
+          <thead>
+            <tr><th>工况</th><th>9 s 阶跃超调量</th><th>10–90% 上升时间</th><th>3 s 最低频率</th><th>3–6 s 稳态频率</th><th><i>J</i>(<i>t</i>) 范围</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Large inertia (<i>J</i> = 4)</strong></td><td><strong>9.95%</strong>（伴随振荡）</td><td>119.0 ms</td><td>49.885 Hz</td><td>50.0244 Hz</td><td>[4.00, 4.00]</td></tr>
+            <tr><td><strong>Small inertia (<i>J</i> = 0.1)</strong></td><td><strong>0.00%</strong>（无超调）</td><td>130.0 ms（最慢）</td><td>49.886 Hz</td><td>50.0253 Hz</td><td>[0.10, 0.10]</td></tr>
+            <tr><td><strong>Adaptive inertia</strong></td><td><strong>2.87%</strong></td><td><strong>115.0 ms（最快）</strong></td><td>49.886 Hz</td><td>50.0252 Hz</td><td>[0.73, 1.26]</td></tr>
+            <tr><td><strong>Without VESS</strong></td><td>0.00%</td><td>NaN</td><td>49.669 Hz</td><td>49.6788 Hz</td><td>[1.00, 1.00]</td></tr>
+          </tbody>
+        </table>
+
+        <div class="fig-grid">
+          <div class="fig-box">
+            <img src="../results/figs/Fig4_reproduction.png" alt="Fig4_reproduction.png" />
+            <div class="cap">Fig.4 复现结果：Large (J=4) 呈现 9.95% 超调振荡，Small 无超调，Adaptive 兼顾快上升与低超调</div>
+          </div>
+          <div class="fig-box">
+            <img src="../results/figs/Fig7_reproduction.png" alt="Fig7_reproduction.png" />
+            <div class="cap">Fig.7 复现结果：J=4 在交流母线频率 f_ac 上展现明显机电振荡，三种惯量清晰分离</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Q4 -->
+      <section id="q4" class="card">
+        <span class="q-badge">Q6 · Fig.8 24 h 场景机理与差异</span>
+        <h2 class="q-title">文献 Fig.8 的绿色柱状图是什么功率？每段功率如何确定？为什么跟原文有差异？</h2>
+
+        <h3>一、两张子图柱状图的物理含义</h3>
+        <ul>
+          <li><strong>Fig.8(a) 浅绿柱（<code>Exchange power from AC to DC</code>）</strong>：每 <code>15 min</code> 通过 VAM 从交流微网送入直流电锅炉的电功率，用于响应交流侧供需平衡需求。</li>
+          <li><strong>Fig.8(b) 深绿柱（<code>Charge and discharge power of VESS</code>）</strong>：建筑虚拟储能充/放热功率 <i>Q<sub>VESS</sub></i>（正值 = 多送热量储存在建筑内；负值 = 少送热量依靠建筑降温释放热能）。</li>
+        </ul>
+
+        <h3>二、每个时段功率是如何确定的？</h3>
+        <ul>
+          <li><strong>论文逻辑</strong>：交流侧实时供需差决定 <i>P<sub>exch</sub></i>（受 <code>[16, 24] °C</code> 约束）；VESS 功率按式 (10) 计算：
+            <div class="formula">Q<sub>VESS</sub>(t) = Q<sub>with</sub>(t) − Q<sub>without</sub>(t) = μ·P<sub>exch</sub>(t) − [ (T<sub>norm</sub> − T<sub>out</sub>)/R<sub>eq</sub> − Q<sub>win</sub> ]</div>
+          </li>
+          <li><strong>复现代码（<a class="file-link" href="../models/simulate_riet_24h.m">simulate_riet_24h.m</a>）</strong>：因原文未给 24 h 交流负荷原始数据，从 Fig.8(a) 数字化 96 段计划功率作输入，按 <code>1 min</code> 步长结合 Fig.6 室外温度预测室温：未越限时执行计划功率，触及 <code>16 °C</code> 或 <code>24 °C</code> 边界时由恒温器改写实际功率，最后每 15 分钟求均值成图。</li>
+        </ul>
+
+        <h3>三、与原文 Fig.8 存在差异的 4 个物理原因</h3>
+        <ol>
+          <li><strong>夜间能量账赤字（最根本）</strong>：按 <code>Table 1 R<sub>eq</sub></code> 聚合 <code>N<sub>bld</sub> = 3</code> 栋建筑（总热阻 <code>5.124e-4 °C/W</code>），在凌晨 <code>-24.4 °C</code> 维持 <code>20 °C</code> 需要电功率约 <strong><code>91.2 kW</code></strong>，而计划功率仅 <code>65–85 kW</code>，因此室温必跌至 <code>16 °C</code> 保底，且 <i>Q<sub>VESS</sub></i> 必全程为负（<code>-8 ~ -14.5 kW</code> 放热）。</li>
+          <li><strong>原文“零基准线”更低</strong>：由原文 Fig.8(a)(b) 对照可见，原文在凌晨只需约 <code>70–73 kW</code> 就能令 <i>Q<sub>VESS</sub></i> 转正，说明其实际建筑规模/散热损失低于 3 栋 <code>Table 1 R<sub>eq</sub></code>。</li>
+          <li><strong>缺失太阳辐射与墙体 TETD 滞后模型</strong>：原文采用了 Refs.[37, 38] 多朝向墙体数小时热滞后（未公开参数），当前单容模型时间常数仅 <code>0.760 h</code>，昼夜极寒/回暖穿透更快。</li>
+          <li><strong>恒温器硬限幅削顶</strong>：下午 <code>14:45–17:15</code> 室温触顶 <code>24.0 °C</code> 时，闭环恒温器忠实将功率压低至约 <code>69 kW</code>。</li>
+        </ol>
+
+        <div class="fig-grid">
+          <div class="fig-box">
+            <img src="../results/figs/Fig8_reproduction.png" alt="Fig8_reproduction.png" />
+            <div class="cap">Fig.8 复现结果：室温严格守住 [16.00, 24.00] °C，VESS 功率 [-14.54, +14.17] kW</div>
+          </div>
+          <div class="fig-box">
+            <img src="../results/figs/Fig6_reproduction.png" alt="Fig6_reproduction.png" />
+            <div class="cap">Fig.6 冬季典型日室外温度输入曲线（[-24.40, -9.60] °C，与原文一致）</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Q5 -->
+      <section id="q5" class="card">
+        <span class="q-badge">Q7 · 结果图清单与查阅优先级</span>
+        <h2 class="q-title">P1–P7 的 .fig 文件结果分别是什么意思？看整体结果时需要全看吗？</h2>
+
+        <div class="callout info">
+          <strong>实用结论：看系统整体运行结果时，只需要看 5 张核心图（<code>Fig4</code>、<code>Fig5</code>、<code>Fig7</code>、<code>Fig8</code>、<code>P7</code>）；<code>P1</code>–<code>P4</code> 只是单模块调试“质检图”，<code>P10</code> 是参数扫参验证，平时不用全看。</strong>
+        </div>
+
+        <table>
+          <thead>
+            <tr><th>文件名称</th><th>对应阶段与含义</th><th>是否必看</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>Fig4_reproduction.fig/.png</code></td><td><strong>P5/P6</strong>：15 s 交换功率、室温响应、自适应惯量 <i>J</i>(<i>t</i>)（主结果）</td><td><strong>必看</strong></td></tr>
+            <tr><td><code>Fig5_reproduction.fig/.png</code></td><td><strong>P5/P6</strong>：有/无 VESS 时交流电网频率对比（证明稳频有效性）</td><td><strong>必看</strong></td></tr>
+            <tr><td><code>Fig7_reproduction.fig/.png</code></td><td><strong>P5/P6</strong>：三种惯量下交流母线频率振荡对比（证明减振优势）</td><td><strong>必看</strong></td></tr>
+            <tr><td><code>Fig8_reproduction.fig/.png</code></td><td><strong>P8</strong>：24 h 供暖室温合规性与 VESS 全天充放热能力</td><td><strong>必看</strong></td></tr>
+            <tr><td><code>P7_ssa_eigenvalues.fig/.png</code></td><td><strong>P7</strong>：12 阶特征值全在左半平面 + 参与因子 + <i>m<sub>P</sub></i> 约 <code>18×</code> 失稳边界</td><td><strong>必看</strong></td></tr>
+            <tr><td><code>P1_thermal_validation.fig</code></td><td><strong>P1 单元测试</strong>：热离散解 vs <code>ode45</code>（误差 <code>2.616e-4 °C</code>）与 <code>0.760 h</code> 时间常数校验</td><td>调试时看</td></tr>
+            <tr><td><code>P2_ac_microgrid_validation.fig</code></td><td><strong>P2 单元测试</strong>：无 VESS 时 <code>m<sub>P</sub> = 3.77e-5</code> 下垂频偏 <code>±0.3002 Hz</code> 校验</td><td>调试时看</td></tr>
+            <tr><td><code>P3_vam_validation.fig</code></td><td><strong>P3 单元测试</strong>：<code>+15°</code> 自同步、孤立恒频母线 <i>J</i>=4 振荡、<code>700 V</code> vs 固定电阻电压跌落</td><td>调试时看</td></tr>
+            <tr><td><code>P4_adaptive_inertia_validation.fig</code></td><td><strong>P4 单元测试</strong>：对称式 (42) 极值 <code>1.2660 / 0.7135</code> 与孤立母线温差对比</td><td>调试时看</td></tr>
+            <tr><td><code>Fig6_reproduction.fig</code> / <code>P10_sensitivity_analysis.fig</code></td><td>24 h 室外气温输入曲线 / P10 三组假设参数敏感性扫参稳健性</td><td>按需查阅</td></tr>
+          </tbody>
+        </table>
+
+        <div class="fig-grid">
+          <div class="fig-box">
+            <img src="../results/figs/Fig5_reproduction.png" alt="Fig5_reproduction.png" />
+            <div class="cap">Fig.5 复现结果：3–6 s 投入 VESS 频率由 49.6788 Hz 恢复至 50.0252 Hz</div>
+          </div>
+          <div class="fig-box">
+            <img src="../results/figs/P3_vam_validation.png" alt="P3_vam_validation.png" />
+            <div class="cap">P3 单元测试：展示 +15° 自同步、孤立母线 J=4 振荡与固定电阻 u_dc 跌落</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Q10 (Branch 3: P10) -->
+      <section id="q10" class="card">
+        <span class="q-badge branch">支线 Q8 · P10 参数敏感性与稳健性验证</span>
+        <h2 class="q-title">P10 做了哪些敏感性扫描？在 Fig.3 自同步下得出了什么结果？</h2>
+        <p>通过 <a class="file-link" href="../scenarios/run_P10_sensitivity.m">run_P10_sensitivity.m</a> 扫描三组核心假设参数，验证结论并不依赖“碰巧选中的某个参数”：</p>
+        <ul>
+          <li><strong>下垂系数 <i>m<sub>P</sub></i> 扫描（<code>0.5×=1.89e-5</code> / <code>1.0× Ref35=3.77e-5</code> / <code>1.5×=5.66e-5</code>）</strong>：投入 VESS 后 3–6 s 稳态频率均稳定恢复至 <code>50.0129 / 50.0252 / 50.0313 Hz</code>（无 VESS 时跌至 <code>49.8394 / 49.6788 / 49.5181 Hz</code>），3 s 最低频率均提升 <code>+0.10 ~ +0.34 Hz</code>。</li>
+          <li><strong>对称自适应增益 <code>tau_sym</code> 缩放（<code>0.5× / 1.0× / 1.5×</code> 倍于 <code>1.50</code>）</strong>：3 s 峰值惯量线性变化于 <code>1.132 / 1.265 / 1.397</code>（6 s 谷值 <code>0.865 / 0.729 / 0.594</code>），9 s 超调控制在 <code>2.64% / 2.87% / 3.08%</code>，上升时间稳定为 <code>115.0 ms</code>。</li>
+          <li><strong>固定电阻模式（式 49）直流基准 <code>u<sub>dc,nom</sub></code>（<code>600 / 700 / 800 V</code>）</strong>：直流电压波动极差 Δ<i>u<sub>dc</sub></i> 达 <code>421.41 / 491.58 / 561.69 V</code>，证明实际工程采用 <code>regulated_dc</code> 稳压斩波模式的必要性。</li>
+        </ul>
+        <div class="fig-grid">
+          <div class="fig-box">
+            <img src="../results/figs/P10_sensitivity_analysis.png" alt="P10_sensitivity_analysis.png" />
+            <div class="cap">P10 敏感性分析汇总图：(a) m_P 对 3 s 最低频率的影响；(b) tau_sym 缩放；(c) 固定电阻直流电压摆幅</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Q6 -->
+      <section id="q6" class="card">
+        <span class="q-badge">Q9 · 小信号分析文件夹解析</span>
+        <h2 class="q-title">ssa 文件夹内 5 个文件的作用是什么？</h2>
+        <p>可以把 <a class="file-link" href="../ssa">ssa/</a> 理解成一套<strong>“不跑波形、直接用数学方程体检系统稳不稳定”</strong>的工具，5 个文件按顺序分工如下：</p>
+        <ol>
+          <li><a class="file-link" href="../ssa/get_ssa_operating_point.m">get_ssa_operating_point.m</a> —— <strong>算静止基准点 <code>X0</code></strong>：按真实电路欧姆定律与功率守恒算出 50 Hz 稳态下的 12 维平衡状态（零人工配平常数）。</li>
+          <li><a class="file-link" href="../ssa/build_A_AC.m">build_A_AC.m</a> —— <strong>写交流电网 7 阶矩阵</strong>：描述功角（<code>Δδ̇ = Δω<sub>DG</sub> − Δω<sub>r</sub></code>）、下垂频率/电压、线路与负荷电流的微扰变化与耦合。</li>
+          <li><a class="file-link" href="../ssa/build_A_IC.m">build_A_IC.m</a> —— <strong>写 VAM 变流器 5 阶矩阵</strong>：描述定子电流、虚拟磁链、虚拟转子与直流电容电压对扰动的响应及耦合。</li>
+          <li><a class="file-link" href="../ssa/ssa_nonlinear_rhs.m">ssa_nonlinear_rhs.m</a> —— <strong>扮演“验算器”</strong>：用完整非线性方程检验平衡点残差（实测 <code>0.00</code>），并求数值雅可比核对解析矩阵（最大误差仅 <code>1.62e-05</code>），防止漏项或符号错误。</li>
+          <li><a class="file-link" href="../ssa/ssa_main.m">ssa_main.m</a> —— <strong>总控与绘图</strong>：求解全部 12 个特征值、参与因子与 <code>J / D / m_P</code> 根轨迹，输出 <code>P7_ssa_eigenvalues.png</code>。</li>
+        </ol>
+        <div class="fig-grid">
+          <div class="fig-box">
+            <img src="../results/figs/P7_ssa_eigenvalues.png" alt="P7_ssa_eigenvalues.png" />
+            <div class="cap">P7 小信号结果：全部 12 极点位于 LHP（最大实部 -10.82 s⁻¹），18× 下垂增益失稳</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Q7 -->
+      <section id="q7" class="card">
+        <span class="q-badge">Q10 · 与文献的客观差异总清单</span>
+        <h2 class="q-title">当前全部结果与文献原文仍有差异的地方总结</h2>
+        <table>
+          <thead>
+            <tr><th>对照项</th><th>具体差异</th><th>物理/工程原因</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Table 2 特征值</strong></td><td>缺少 <code>-2.5e4±j314</code>；低频振荡模态为 <code>-10.82±j10.83</code> 而非 <code>-3.64±j41.24</code>。</td><td>严格采用真实线路（<code>0.2 Ω+1 mH</code>）、经典 <code>w<sub>c</sub>=10π</code> 与 Table 1 <code>v<sub>r</sub>=0.005 s</code>，拒绝倒推凑数。</td></tr>
+            <tr><td><strong>Fig.4(a) 9–12 s</strong></td><td>平台为 <code>125 kW</code>（原文 <code>~117 kW</code>）；<code>J=4</code> 呈现多周期衰减振荡。</td><td>删除人为 <code>0.84</code> 折减实现严格对称前馈；大惯量 <code>J=4</code> 在大功率段阻尼自然偏低。</td></tr>
+            <tr><td><strong>Fig.4(c) 谷值</strong></td><td><code>6 s / 12 s</code> 谷值为 <code>0.73 / 0.75</code>（原文 <code>~0.35 / ~0.45</code>）。</td><td>严格执行式 (42) 对称公式（单一 <code>tau<sub>sym</sub>=1.50</code>）必然峰谷对称。</td></tr>
+            <tr><td><strong>Fig.5 / Fig.7 频率</strong></td><td><code>9–12 s</code> 绿线稳态落在 <code>49.81 Hz</code>；纵轴仅波动 <code>±0.15 Hz</code>（原文 Fig.7 跨 <code>45–55 Hz</code>）。</td><td><code>125 kW</code> 经 <code>0.2 Ω</code> 线路至 Bus 2 产生约 <code>25–30 kW</code> 线损增量，未计入前馈补偿；400 V 微网真实频偏本身仅 <code>0.1–0.3 Hz</code> 级。</td></tr>
+            <tr><td><strong>Fig.8 24 h 曲线</strong></td><td>凌晨贴 <code>16 °C</code>、VESS 全负，下午触 <code>24 °C</code> 削顶。</td><td>3 栋 <code>Table 1 R<sub>eq</sub></code> 在 <code>-24.4 °C</code> 需 <code>91 kW</code>，且缺失原文 TETD 墙体滞后与真实建筑规模。</td></tr>
+            <tr><td><strong>建模局部适配</strong></td><td>转差比例取 <code>0.005</code>、<code>1.0 pu</code> 励磁偏置、<code>15 s</code> 热时间压缩 <code>0.25 s</code>、<code>regulated_dc</code> 稳压及跳过 P9 HIL。</td><td>解决原表 <code>v<sub>r</sub>=0.005 s</code> 导致 <code>12 Hz</code> 失步、<code>Q*=0</code> 除零、小时制单位及固定电阻低功率过调制（<code>403.6 V &lt; 566 V</code>）矛盾。</td></tr>
+          </tbody>
+        </table>
+        <div class="callout warn">
+          <strong>后续可优先改进的一个真实物理问题：</strong>当前 <code>Fig.5 / Fig.7</code> 在 <code>9–12 s</code> 稳态频率落在 <code>49.81 Hz</code>（未回到 <code>50.0 Hz</code>），这是因为 <code>P_ref = P_exch_0 - dP_load</code> 只按 Bus 1 负荷变化量前馈，没有计入 Bus 2 输送 <code>125 kW</code> 时 <code>AC_Line (0.2 Ω)</code> 额外增加的线损。
+        </div>
+      </section>
+
+      <!-- K1: 电力电子与控制理论知识型专题 -->
+      <section id="k1" class="card">
+        <span class="q-badge branch">知识专题 1 · 电力电子与电机控制核心知识详讲</span>
+        <h2 class="q-title">电力电子、坐标变换、自同步与惯量控制的底层原理</h2>
+
+        <h3>1. VAM 虚拟异步机 vs 传统锁相环（SRF-PLL）：方向盘到底归谁？</h3>
+        <ul>
+          <li><strong>传统并网变流器（跟网型，SRF-PLL）</strong>：用锁相环实时测量电网电压的相位角，然后电流环死死“贴着”电网相位往里送电。它像“盯紧前车尾巴走的车”，响应快但本身<strong>没有任何旋转惯性</strong>，电网一缺电频率就立刻往下掉。</li>
+          <li><strong>VAM 虚拟异步机（自同步，Fig.3）</strong>：删掉锁相环，在芯片里模拟一台虚拟异步电动机。把电磁转矩 <i>T<sub>e</sub></i> 与机械负载转矩 <i>T<sub>L</sub></i> 的差值送进转子方程 <code>J·dΔω<sub>r</sub>/dt = ω<sub>n0</sub>(T<sub>e</sub> − T<sub>L</sub>) − D·Δω<sub>r</sub></code>，算出同步角频率 <i>ω<sub>norm</sub></i> 再积分成相角 <i>θ</i>，直接驱动变流器坐标变换。这样变流器就有了类似真实电机转子的惯性与阻尼。</li>
+          <li><strong>本项目中的体现</strong>：改回纯 Fig.3 自同步后（<a class="file-link" href="../lib/vam_converter_step.m">vam_converter_step.m</a>），即使不加锁相环，初始 <code>+15°</code> 相角偏差也能在 <code>1.4 s</code> 内收敛到 <code>0.23°</code>，<code>1.5 s</code> 电网跌频到 <code>49.8 Hz</code> 时也能自动跟踪到 <code>49.7944 Hz</code>。</li>
+        </ul>
+
+        <h3>2. <code>dq</code> 旋转坐标变换，以及为什么会差一个 <code>√(3/2)</code> 系数？</h3>
+        <ul>
+          <li><strong>为什么需要 <code>dq</code> 变换</strong>：交流电（<i>a, b, c</i>）每秒钟来回正弦震荡 50 次，普通的 PI 控制器追正弦波永远会有静态误差；如果我们坐上以 50 Hz 同步旋转的“旋转木马”（<code>dq</code> 坐标系），在木马上看交流电就变成了静止不变的两个直流量：<strong><i>d</i> 轴（通常管励磁/无功）</strong>和<strong><i>q</i> 轴（通常管有功/转矩）</strong>，PI 控制器就能轻松做到零静差跟踪。</li>
+          <li><strong>两种公约的常见大坑</strong>：
+            <ul>
+              <li><strong>功率不变变换</strong>（Ref.[35] 采用）：变换矩阵系数为 <code>√(2/3)</code>，特点是变换前后功率公式不用乘 <code>3/2</code>（即 <i>P = V<sub>d</sub>I<sub>d</sub> + V<sub>q</sub>I<sub>q</sub></i>），400 V 线电压对应 <i>V<sub>inv</sub> = 400 V</i>；</li>
+              <li><strong>幅值不变变换</strong>（主文献 VAM 式 (28)(29)(47) 采用）：变换前后电压峰值保持 <code>326.60 V</code> 不变，但功率公式前必须乘 <code>3/2</code>（即 <i>P = 1.5(u<sub>d</sub>i<sub>d</sub> + u<sub>q</sub>i<sub>q</sub>)</i>）。</li>
+            </ul>
+          </li>
+          <li><strong>本项目中的做法</strong>：两篇文献标准不同，因此在微网矩阵 <code>A<sub>AC</sub></code> 与 VAM 矩阵 <code>A<sub>IC</sub></code> 耦合处（以及时域电流回传处）必须严格乘以 <code>α<sub>dq</sub> = √(3/2)</code>，并保证 <code>(i<sub>sq</sub>, i<sub>sd</sub>) ↔ (I<sub>D</sub>, I<sub>Q</sub>)</code> 的能量守恒对齐。</li>
+        </ul>
+
+        <h3>3. 标幺化（per-unit, pu）与 <code>1.0 pu</code> 虚拟励磁偏置</h3>
+        <ul>
+          <li><strong>为什么不标幺化就会失步</strong>：如果直接按 SI 国际单位计算，<code>75 kW</code> 对应负载转矩 <i>T<sub>L</sub> = 75000 / 314.16 ≈ 238.7 N·m</i>；而按原文式 (29) 直接用电流和磁链算出的未标幺电磁转矩 <i>T<sub>e</sub></i> 与其相差 2~3 个数量级，转子瞬间就会超速失步。</li>
+          <li><strong>怎么处理</strong>：取额定容量基准 <code>S<sub>base</sub> = 100 kVA</code>，所有电压、电流、转矩都除以基准值变成无量纲的“额定倍数”。Table 1 给的 <code>k<sub>w</sub> = 1000 W/(rad/s)</code> 按基准换算后，就是严格无量纲的 <code>k<sub>w,pu</sub> = 1000 × 314.1593 / 100e3 = 3.1416 pu</code>。</li>
+          <li><strong>防除零偏置</strong>：按式 (34) 稳态磁链 <i>ψ<sub>rd</sub> = L<sub>m</sub>·i<sub>sd</sub></i>。当无功指令 <code>Q* = 0</code> 时 <i>i<sub>sd</sub> = 0</i>，会导致式 (35) 计算转差 <i>Δω ∝ i<sub>sq</sub> / ψ<sub>rd</sub></i> 出现 <strong><code>0/0</code> 除零崩溃</strong>，因此引入 <code>1.0 pu</code> 额定虚拟励磁偏置保证磁链恒定可导。</li>
+        </ul>
+
+        <h3>4. 为什么 400 V 交流系统下，直流电压低于 <code>566 V</code> 会过调制？</h3>
+        <ul>
+          <li><strong>物理边界推导</strong>：三相线电压有效值为 <code>400 V</code>，它的相间峰值电压是 <code>400 × √2 ≈ 565.7 V</code>。变流器通过开关管把直流电压 <i>u<sub>dc</sub></i> 斩波调制成交流电压（SPWM/SVPWM），在**线性调制区**内，直流母线电压必须至少高于交流线电压峰值（<code>&gt; 566 V</code>），否则交流侧就会削顶失真（过调制）。</li>
+          <li><strong>本项目实测对比</strong>：原文式 (49) 假设电锅炉是固定电阻 <i>R<sub>eb</sub></i>，当功率降到 <code>25 kW</code> 时，按 <i>u<sub>dc</sub> = √(P·R<sub>eb</sub>)</i> 计算直流电压会跌到 <strong><code>403.60 V &lt; 566 V</code></strong>（严重过调制），而高功率 <code>125 kW</code> 时又会飙升到 <code>868 V</code>；因此工程中默认采用 <code>regulated_dc</code> 稳压斩波模式将母线稳在 <code>700 V</code>。</li>
+        </ul>
+
+        <h3>5. 虚拟惯量 <i>J</i>、阻尼 <i>D</i>、下垂控制与功率滤波 <i>ω<sub>c</sub></i></h3>
+        <ul>
+          <li><strong>惯量 <i>J</i> 与阻尼 <i>D</i></strong>：<i>J</i> 越大，虚拟转子越“重”，抵抗瞬间变动的惯性越强，但储能摆动大、阻尼比变小，容易出现功率超调和低频振荡（如 <code>J=4</code> 出现 <code>9.95%</code> 超调）；<i>D</i> 就像机械阻尼器，负责把摆动能量耗散掉；自适应惯量则在偏离 <code>20 °C</code> 时调大 <i>J</i>（<code>→1.26</code>）缓冲冲击，回稳时调小 <i>J</i>（<code>→0.73</code>）消除振荡。</li>
+          <li><strong>下垂控制（Droop）与低通滤波 <i>ω<sub>c</sub></i></strong>：交流侧分布式电源（DG）在没有通信线的情况下靠“看本地频率和电压”分担负荷——<strong>负荷增加时，频率按斜率 <i>m<sub>P</sub></i> 下跌</strong>（<code>ω = ω* − m<sub>P</sub>(P<sub>f</sub> − P*)</code>）。测量功率前先过截止频率为 <i>ω<sub>c</sub></i> 的一阶低通滤波器（<code>10π = 31.42 rad/s</code>），既滤除毛刺，又直接决定交流微网的动态响应快慢与特征根位置。</li>
+        </ul>
+      </section>
+
+      <!-- K2: 热力学与系统分析知识型专题 -->
+      <section id="k2" class="card">
+        <span class="q-badge branch">知识专题 2 · 建筑热力学与稳定性分析核心知识详讲</span>
+        <h2 class="q-title">建筑虚拟储能、热时间常数、多速率仿真与小信号稳定性的底层原理</h2>
+
+        <h3>1. 建筑虚拟储能（VESS）为什么不用电池也能“充/放电”？</h3>
+        <ul>
+          <li><strong>储能本质</strong>：普通电池把电能存成化学能；供暖建筑把电能通过电锅炉（效率 <i>μ = 0.95</i>）变成热能，存在房间空气和建筑结构的热容 <i>C<sub>th</sub></i> 里。因为人体只要室温在 <code>[16, 24] °C</code> 内都可接受，这个 <code>8 °C</code> 的温度弹性空间就是“虚拟电池容量”。</li>
+          <li><strong>充/放电定量公式（式 10）</strong>：以“死守 <code>20 °C</code> 所需热功率 <i>Q<sub>without</sub></i>”为零基线——实际供给热量高于它就是正值（<strong>储热/充电</strong>，室温上升）；低于它就是负值（<strong>放热/放电</strong>，靠建筑降温替电锅炉扛下采暖负荷，省出电力救电网）。</li>
+        </ul>
+
+        <h3>2. 热阻 <i>R<sub>eq</sub></i>、热容 <i>C<sub>th</sub></i>、时间常数 <i>τ</i> 与“小时制单位陷阱”</h3>
+        <ul>
+          <li><strong>RC 电路类比</strong>：房间就像一个带漏水孔的水桶（或 RC 电路）——<strong>热容 <i>C<sub>th</sub> = M<sub>air</sub>·c</i></strong> 是桶有多粗（存热本领），<strong>热阻 <i>R<sub>eq</sub></i></strong> 是桶壁保温有多好（阻挡热量向外漏），两者的乘积 <strong><i>τ = R<sub>eq</sub>·C<sub>th</sub></i></strong> 是<strong>热时间常数</strong>（物理上表示室外气温突变后，室温完成 <code>63.2%</code> 变化所需的时间）。</li>
+          <li><strong>原论文单位陷阱</strong>：论文 Table 1 里的 <code>R<sub>eq</sub> = 4.27e-7</code> 源自 MATLAB/Simulink 自带房屋示例 <code>sldemo_househeat</code>，该示例的时间单位是<strong>小时（<code>h·°C/J</code>）</strong>。直接放进秒制方程会差出 <code>3600</code> 倍！在 24 h 场景中乘 <code>3600</code> 换算为 SI 制 <code>1.5372e-3 °C/W</code> 后，单栋物理时间常数精确为 <code>2736.2 s = 0.760 h</code>；而在 15 s 短仿真里为观察到 <code>0.33 °C</code> 温降，必须将热时间常数按比例等效压缩至 <code>0.25 s</code>。</li>
+        </ul>
+
+        <h3>3. 太阳辐射得热与墙体 TETD（总等效温差）热滞后</h3>
+        <p>真实建筑并不是一个“塑料大棚”（室外冷一度，室内立刻跟着冷）。厚砖墙/保温层具有巨大的热容与传热延迟，论文 §5.2 引用 Refs.[37, 38] 的<strong>四面墙体太阳辐射 + TETD 滞后模型</strong>，能把白天的太阳得热延迟数小时释放到傍晚，同时把凌晨极寒削峰填谷。当复现代码因原文未公开墙体几何/材质参数而只用单容瞬时模型时，昼夜温差就会更直接、更剧烈地打穿室内。</p>
+
+        <h3>4. 大小步长多速率协同求解（为什么不能全用同一个步长？）</h3>
+        <p>电力电子开关与线路电流在 <strong>微秒级（<code>10<sup>-5</sup> s</code>）</strong> 剧烈变化，如果用 <code>1 ms</code> 去算电感电流会直接数值发散；而建筑室温在 <strong>分钟/小时级</strong> 才缓慢移动，如果 15 秒或 24 小时全按 <code>50 μs</code> 更新热模型既浪费算力又容易累积浮点舍入误差。采用 <code>Ts<sub>e</sub> = 50 μs</code>（电）与 <code>Ts<sub>th</sub> = 1 ms</code>（热）按 <strong><code>20:1</code> 步长协同</strong>，既保住了电气精度，又兼顾了热系统物理尺度和仿真效率。</p>
+
+        <h3>5. 小信号稳定性（SSA）、特征值、左半平面（LHP）与霍普夫分岔</h3>
+        <ul>
+          <li><strong>为什么要做小信号分析</strong>：时域波形只能看某几个算例稳不稳，无法证明“任意微小扰动下都稳定”。把非线性系统在平衡点 <code>X<sub>0</sub></code> 处做一阶线性化 <code>ΔẊ = A·ΔX</code> 后，矩阵 <i>A</i> 的 12 个特征值 <code>λ = a + bi</code> 就揭示了系统全部固有模态：
+            <ul>
+              <li><strong>实部 <i>a</i>（衰减率）</strong>：扰动按 <code>e<sup>at</sup></code> 变化。只要<strong>全部 <i>a &lt; 0</i>（落在复平面左半平面 LHP）</strong>，任何微扰最终都会衰减归零；只要有一个 <i>a &gt; 0</i>，系统就会指数发散；</li>
+              <li><strong>虚部 <i>b</i>（振荡频率）</strong>：<i>b ≠ 0</i> 说明会边衰减边振荡，振荡频率 <code>f = |b| / (2π)</code>；</li>
+              <li><strong>霍普夫分岔（Hopf bifurcation）</strong>：当某控制增益（如交流下垂系数 <i>m<sub>P</sub></i> 放大到 <code>18×</code>）大到把一对共轭特征值从左半平面“推过虚轴”进入右半平面时，系统就从稳定变成等幅/发散振荡。</li>
+            </ul>
+          </li>
+        </ul>
+
+        <h3>6. 参与因子矩阵与中心有限差分数值雅可比校验</h3>
+        <ul>
+          <li><strong>参与因子（Participation Factor）</strong>：特征值是整个系统耦合算出来的，怎么知道 <code>λ<sub>8</sub> = -61.22</code> 对应哪个元件？通过左右特征向量相乘归一化（<code>P = |Φ · Ψ<sup>T</sup>|</code>），可以直接算出每个状态变量对每个模态的贡献度百分比（例如 <code>u<sub>dc</sub></code> 对 <code>λ<sub>8</sub></code> 贡献 <code>100.0%</code>）。</li>
+          <li><strong>数值雅可比校验（防写错的终极保险）</strong>：手写 12×12 解析矩阵 <code>A</code> 很容易漏项或写反正负号。通过把原始非线性方程 <code>f(X)</code> 在平衡点 <code>X<sub>0</sub></code> 前后各微扰 <code>±10<sup>-6</sup></code> 求数值导数 <code>A<sub>num</sub></code>，再和解析矩阵 <code>A</code> 逐元素比对（本工程最大误差仅 <code>1.62e-05</code>），就能 100% 证明线性化模型没有人工拼凑或公式错误。</li>
+        </ul>
+      </section>
+
+      <!-- K3: 补充的独立支线提问（室温变化率与自适应惯量） -->
+      <section id="k3" class="card">
+        <span class="q-badge branch">独立支线补充 · 热-电耦合核心机理</span>
+        <h2 class="q-title">室温变化率是如何反映电网遭受的冲击的？又是如何跟自适应惯量结合起来的？</h2>
+
+        <h3>一、室温变化率 <i>dT<sub>in</sub>/dt</i> 是如何“实时反映电网冲击”的？</h3>
+        <p>很多同学会疑惑：房间温度变化不是很慢吗，怎么能用来感知电网的瞬间冲击？关键在于**我们用的不是“室温本身”，而是“室温的变化速率（导数）”**，因果链如下：</p>
+        <ol>
+          <li><strong>电网冲击发生</strong>：交流侧负荷突然增加（<code>+50 kW</code>）或减少（<code>-50 kW</code>），电网出现瞬时功率缺额或富余。</li>
+          <li><strong>前馈控制瞬间转嫁给电锅炉</strong>：在 <a class="file-link" href="../models/simulate_riet_15s.m">simulate_riet_15s.m</a> 中，功率指令 <code>P* = P<sub>EB0</sub> − ΔP<sub>load</sub></code> 立刻把电网的功率缺口/盈余转成电锅炉功率突变（<code>75 → 25 kW</code> 或 <code>75 → 125 kW</code>）。</li>
+          <li><strong>热功率突变直接打在温变率上</strong>：在 <a class="file-link" href="../lib/thermal_vess_step.m">thermal_vess_step.m</a> 的一阶热平衡方程中：
+            <div class="formula">dT<sub>in</sub>/dt = [ μ·P<sub>EB</sub> − (T<sub>in</sub> − T<sub>out</sub>)/R<sub>eq</sub> ] / C<sub>th</sub></div>
+            虽然室温 <code>T<sub>in</sub></code> 需要积分时间慢慢变化，但<strong>温变率 <code>dT<sub>in</sub>/dt</code> 会在电网冲击发生的第 1 毫秒瞬间跳出尖峰</strong>（在 P1 验证图右上角可达 <code>±1.3 °C/s</code>）！
+          </li>
+          <li><strong>幅值与方向一一对应</strong>：<code>|dT<sub>in</sub>/dt|</code> 的大小直接反映电网功率冲击 <code>|ΔP|</code> 有多剧烈；<code>dT<sub>in</sub>/dt</code> 的正负号直接反映电网是“缺电放热（降温）”还是“余电储热（升温）”。</li>
+        </ol>
+
+        <h3>二、温变率又是如何与自适应惯量 <i>J(t)</i> 结合起来的？</h3>
+        <p>对应论文式 (42) 与 <a class="file-link" href="../lib/adaptive_J.m">lib/adaptive_J.m</a>，具体分 3 步把“热侧信号”耦合进“电侧控制器”：</p>
+        <ol>
+          <li><strong>平滑方向判别（<code>dir_x = sign(T<sub>in</sub> − T<sub>norm</sub>) · dT<sub>filt</sub></code>）</strong>：先对 <code>dT<sub>in</sub>/dt</code> 做 <code>8 ms</code> 一阶低通滤波消除离散毛刺，再乘以平滑符号函数 <code>tanh((T<sub>in</sub> − 20)/0.005)</code>，用来判断房间正在“远离 <code>20 °C</code>”还是“回到 <code>20 °C</code>”。</li>
+          <li><strong>偏离增大惯量、恢复减小惯量（对称式 42）</strong>：
+            <ul>
+              <li><strong>偏离阶段（<code>dir_x ≥ 0</code>）</strong>：例如 <code>3 s</code> 电网缺电导致 <code>T<sub>in</sub> &lt; 20 °C</code> 且继续降温（负负得正），或 <code>9 s</code> 电网余电导致 <code>T<sub>in</sub> &gt; 20 °C</code> 且继续升温（正正得正）。此时电网冲击正在把室温推离舒适中心，系统增大惯量：
+                <div class="formula">J = J<sub>0</sub> + 0.2 · τ<sub>sym</sub> · dir_x &nbsp;&nbsp;（实测由 1.0 升至 1.26）</div>
+                利用大惯量缓冲能量冲击，抑制偏离速度。</li>
+              <li><strong>恢复阶段（<code>dir_x &lt; 0</code>）</strong>：例如 <code>6 s</code> 或 <code>12 s</code> 负荷恢复后，室温开始往回赶向 <code>20 °C</code>（<code>T<sub>in</sub> − 20</code> 与 <code>dT/dt</code> 异号）。此时系统减小惯量：
+                <div class="formula">J = J<sub>0</sub> + 0.2 · τ<sub>sym</sub> · dir_x &nbsp;&nbsp;（实测由 1.0 降至 0.73）</div>
+                利用小惯量减轻拖累，让系统快速且无大幅超调地回到稳态。</li>
+            </ul>
+          </li>
+          <li><strong>实时送入 VAM 转子方程</strong>：限幅到 <code>[0.1, 4.0]</code> 后的 <code>J(t)</code> 每 <code>1 ms</code> 送入 <a class="file-link" href="../lib/vam_converter_step.m">vam_converter_step.m</a> 的转子方程 <code>1/(J·s + D)</code>，直接改变变流器输出相角 <code>θ</code> 的惯性，从而兼顾“快响应”和“低超调”。</li>
+        </ol>
+      </section>
+
+      <!-- TIMELINE: 全对话完整主线+支线问答总档（逐条一对一，不合并） -->
+      <section id="timeline" class="card">
+        <span class="q-badge">全对话逐条归档 · 2026-11-18 至 2026-11-23</span>
+        <h2 class="q-title">全对话主线与支线问答逐条完整记录（一对一不合并）</h2>
+        <p>下表按时间顺序<strong>一对一列出本对话中的每一条有效提问/指令及其对应回答结果</strong>（仅剔除无回复的重复重试消息），主线与支线绝不合并：</p>
+        <table>
+          <thead>
+            <tr><th style="width: 6%;">#</th><th style="width: 14%;">本地时间</th><th style="width: 10%;">类型</th><th style="width: 34%;">您的提问 / 指令</th><th>对应回答与处理结果</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>1</td><td>11-18 21:05</td><td>主线</td><td>上传主文献 PDF，要求基于 MATLAB 给出详细可操作复现工作大纲。</td><td>精读主文献，建立 <a class="file-link" href="VAM_RIETES_%E5%A4%8D%E7%8E%B0%E5%B7%A5%E4%BD%9C%E5%A4%A7%E7%BA%B2.md">P0–P10 复现大纲</a>，梳理出 11 项关键疑点与验收指标表。</td></tr>
+            <tr><td>2</td><td>11-18 21:40</td><td>支线</td><td>补充上传参考文献 [35]（Li &amp; Shahidehpour, 2019）。</td><td>补齐 400 V 交流基准、双机下垂参数、线路/负荷阻抗及 <code>√(3/2)</code> <code>dq</code> 公约差异并更新大纲。</td></tr>
+            <tr><td>3</td><td>11-18 21:58</td><td>主线</td><td>以大纲为标准写 <code>init_params.m</code> 与 P1 热模型，工作区设为 <code>D:\Antigravity\VAM_RIETES_Reproduction</code>。</td><td>创建分层工程目录、参数中心 <a class="file-link" href="../params/init_params.m">init_params.m</a>、假设日志及 P1 热模型测试。</td></tr>
+            <tr><td>4</td><td>11-18 22:26</td><td>支线</td><td>要求在客户端中将工作区目录打开/切换为 <code>D:\Antigravity\VAM_RIETES_Reproduction</code>。</td><td>如实说明工具无法直接改客户端 UI 路径，给出桌面端手动打开/切换该目录的步骤。</td></tr>
+            <tr><td>5</td><td>11-18 22:47</td><td>主线 + 规范</td><td>推进后续任务，要求及时回看大纲防偏离、少防御性编程、简洁可读、关键代码加详细注释。</td><td>完成 P2 交流微网初版并按要求保持简洁注释风格，回看大纲同步修订。</td></tr>
+            <tr><td>6</td><td>11-18 23:43</td><td>支线</td><td>检查已完成工作内容，汇报当前进展。</td><td>盘点 P0–P10 完成度、已交付文件与下阶段计划并作汇总汇报。</td></tr>
+            <tr><td>7</td><td>11-19 14:40</td><td>支线</td><td>询问后续是否可以只单独使用 MATLAB 仿真，不加入 Simulink。</td><td>论证纯 MATLAB 离散步进更契合 §3.3 大小步长求解、免编译报错且更快，建议全面切换。</td></tr>
+            <tr><td>8</td><td>11-19 14:42</td><td>支线执行</td><td>同步更新工作大纲，修改 P1、P2 使其只使用 MATLAB 不用 Simulink。</td><td>清理 <code>.slx/.slxc</code> 缓存，完成 P1/P2 纯 <code>.m</code> 重构验证并更新大纲。</td></tr>
+            <tr><td>9</td><td>11-19 15:03</td><td>主线</td><td>按大纲继续推进 P3。</td><td>编写 VAM 变流器模块并完成锁相、双环跟踪及直流接口测试。</td></tr>
+            <tr><td>10</td><td>11-19 15:48</td><td>主线</td><td>继续推进 P4。</td><td>编写 <a class="file-link" href="../lib/adaptive_J.m">adaptive_J.m</a> 自适应惯量函数并完成 P4 闭环测试。</td></tr>
+            <tr><td>11</td><td>11-19 16:24</td><td>主线</td><td>继续合并推进 P5、P6。</td><td>搭建 <a class="file-link" href="../models/simulate_riet_15s.m">simulate_riet_15s.m</a> 与 <a class="file-link" href="../scenarios/run_fig4_5_7.m">run_fig4_5_7.m</a>，输出 Fig.4/5/7。</td></tr>
+            <tr><td>12</td><td>11-19 16:37</td><td>支线</td><td>要求用简单易懂的语言报告 P5、P6 验收成果。</td><td>用大白话逐图解释 Fig.4、Fig.5、Fig.7 所验证的系统能力与核心指标。</td></tr>
+            <tr><td>13</td><td>11-19 16:47</td><td>主线</td><td>继续 P7 阶段，且要求验收汇报也简单易懂。</td><td>完成 <a class="file-link" href="../ssa/ssa_main.m">ssa_main.m</a> 12 阶小信号特征值、参与因子与根轨迹，并用“体检报告”类比通俗汇报。</td></tr>
+            <tr><td>14</td><td>11-19 17:03</td><td>主线</td><td>继续推进 P8 阶段。</td><td>编写 <a class="file-link" href="../models/simulate_riet_24h.m">simulate_riet_24h.m</a> 与 <a class="file-link" href="../scenarios/run_fig8.m">run_fig8.m</a>，输出 Fig.6 与 Fig.8。</td></tr>
+            <tr><td>15</td><td>11-19 17:14</td><td>主线决策</td><td>明确只用完成 P10 即可，不需要 P9。</td><td>跳过 P9 类 HIL 验证，完成 <a class="file-link" href="../scenarios/run_P10_sensitivity.m">run_P10_sensitivity.m</a> 与初版 <a class="file-link" href="report.md">report.md</a>。</td></tr>
+            <tr><td>16</td><td>11-20 09:35</td><td>支线审查</td><td>要求审查当前完成任务，查询是否还有可完善和修改的部分。</td><td>指出早期版本 4 处靠人工标定/硬编码对齐图形的问题，提出 P-A ~ P-F 整改建议。</td></tr>
+            <tr><td>17</td><td>11-20 09:49</td><td>支线整改</td><td>要求先做 P-A、P-B、P-C。</td><td>清除频率人为正弦项（P-A）、新建实测稳态指标 <a class="file-link" href="../lib/metrics_step.m">metrics_step.m</a>（P-B）并统一频率观测口径（P-C）。</td></tr>
+            <tr><td>18</td><td>11-20 10:02</td><td>支线整改</td><td>继续完成 P-D、P-E、P-F。</td><td>取消 <code>J&lt;0.3</code> 分支硬切换（P-D）、建立非线性雅可比校验（P-E）、改为 24 h 正向闭环（P-F）。</td></tr>
+            <tr><td>19</td><td>11-20 10:31</td><td>支线审查</td><td>再次审查所有任务是否严格按论文公式及参数建模，拒绝看图倒推虚假漂亮数据。</td><td>开展深度真实性审计（期间部分经验项剥离后暴露 <code>J=4</code> 发散问题）。</td></tr>
+            <tr><td>20</td><td>11-20 10:46</td><td>支线审查</td><td>继续核查全部文件并要求汇报真实问题。</td><td>逐一盘点仍存在的倒推参数（<code>1.60e-5</code>、<code>94.8</code>、<code>25 Ω</code>、<code>1714</code>、<code>0.84</code> 等）及 <code>J=4</code> 发散，提出路线 A 与路线 B。</td></tr>
+            <tr><td>21</td><td>11-20 11:15</td><td>支线追问</td><td>要求再简单一点解释路线 A 和路线 B 的区别。</td><td>用一句话对比：路线 A“死磕字面原数会报错跑不通”；路线 B“只修错漏单位量纲，绝不看图造假数”。</td></tr>
+            <tr><td>22</td><td>11-20 11:17</td><td>主线决策</td><td>明确选择路线 B。</td><td>全面重构所有脚本执行路线 B，解决 <code>J=4</code> 发散与 P7 参考系符号错误，全流程重跑并通过。</td></tr>
+            <tr><td>23</td><td>11-20 14:15</td><td>支线提问</td><td>询问 <code>ssa</code> 文件夹内文件的作用是什么。</td><td>分 5 项详细说明 <code>get_ssa_operating_point</code>、<code>build_A_AC</code>、<code>build_A_IC</code>、<code>ssa_nonlinear_rhs</code>、<code>ssa_main</code> 的技术作用。</td></tr>
+            <tr><td>24</td><td>11-20 14:16</td><td>支线追问</td><td>要求用语更简单易懂解释 <code>ssa</code> 文件夹。</td><td>改用“算基准 → 写交流 → 写变流器 → 验算器 → 体检出图”通俗流程重新讲解。</td></tr>
+            <tr><td>25</td><td>11-20 14:19</td><td>支线提问</td><td>指出当前 Fig.4 和 Fig.7 未出现文献中不同惯量的区别，要求查找原因。</td><td>定位代码原因：<code>SRF-PLL</code> 取代了 VAM 相角 <code>θ</code>，且 <code>0.15</code> 缓冲耦合过弱、Fig.7 仅画 <code>f_ac</code>。</td></tr>
+            <tr><td>26</td><td>11-20 14:21</td><td>支线追问</td><td>要求用简单易懂的语言解释惯量区别消失的原因。</td><td>用“司机踩油门 vs 老司机 PLL 握方向盘”和“没画 VAM 自身转速”打比方讲透。</td></tr>
+            <tr><td>27</td><td>11-20 14:24</td><td>支线追问</td><td>追问当前路线 B（SRF-PLL 版）的做法是否符合文献做法。</td><td>坦诚说明公式与参数符合，但同步接口用 PLL 替代了 Fig.3 原框图连线，并非 100% 一致。</td></tr>
+            <tr><td>28</td><td>11-20 14:31</td><td>主线改造</td><td>要求按论文 Fig.3 做法修改，保证遵循核心思路，先不用在意结果合理性。</td><td>删去 <code>SRF-PLL</code> 与 <code>0.15</code> 旁路，恢复由 <code>st.theta</code> 直接自同步；Fig.4（<code>9.95% / 0.00% / 2.87%</code>）与 Fig.7 自然现出惯量差异。</td></tr>
+            <tr><td>29</td><td>11-20 14:56</td><td>支线提问</td><td>指出 Fig.8 结果与文献有差异，要求查询原因。</td><td>算清 3 栋 <code>-24.4 °C</code> 需 <code>91.2 kW</code> 的能量账，定位原文基准更低、缺 TETD 墙体滞后与硬限幅 4 大原因。</td></tr>
+            <tr><td>30</td><td>11-20 15:11</td><td>支线提问</td><td>询问文献图 8 的绿色柱状图是什么功率。</td><td>区分 Fig.8(a) 为 <code>AC→DC</code> 电锅炉交换电功率，Fig.8(b) 为 VESS 建筑充/放热功率。</td></tr>
+            <tr><td>31</td><td>11-20 15:12</td><td>支线提问</td><td>询问图 8 每个时间段的功率是如何确定出来的。</td><td>分别从论文物理供需/式 (10) 与代码“96 段计划输入 + 1 min 恒温限幅正向求解”两方面解释。</td></tr>
+            <tr><td>32</td><td>11-20 15:27</td><td>支线核查</td><td>要求对比当前全部结果及图与文献内容，检查还有哪些部分不符。</td><td>逐图对照 Table 2、Fig.4(a)/(c)、Fig.5、Fig.7、Fig.8 与 6 处建模局部适配差异，并指出 <code>9–12 s</code> 线损 <code>49.81 Hz</code> 问题。</td></tr>
+            <tr><td>33</td><td>11-20 15:52</td><td>支线讲解</td><td>设定“你是学生、我是老师”，详细通俗讲解模型搭建、核心做法及储/放能如何放入控制器与储热。</td><td>以汇报视角完整拆解四层架构、路线 B 准则及“电网缺/余电 → P* → VAM 飞轮 → 电锅炉 → 建筑热容”五步闭环。</td></tr>
+            <tr><td>34</td><td>11-23 13:24</td><td>支线提问</td><td>询问项目文件的 <code>P1–P7</code> <code>.fig</code> 文件结果是什么意思。</td><td>逐张解释 <code>P1</code>–<code>P4</code>、<code>Fig4/5/7</code>、<code>P7</code> 每个子图的物理含义与结论。</td></tr>
+            <tr><td>35</td><td>11-23 13:25</td><td>支线追问</td><td>询问看系统整体运行结果时是否有必要看这些图。</td><td>给出“必看 5 张核心图（<code>Fig4, Fig5, Fig7, Fig8, P7</code>）”与“调试才看 <code>P1–P4</code>”的实用建议。</td></tr>
+            <tr><td>36</td><td>11-23 14:07</td><td>支线讲解</td><td>上传 Fig.3 控制框图图片，要求用简单易懂且有逻辑的方式讲解。</td><td>按左执行（测量 + 双环）、右定节奏（VAM 虚拟电机）及相角 <code>θ</code> 咬合 4 步拆解框图。</td></tr>
+            <tr><td>37</td><td>11-23 18:32–19:02</td><td>文档归档</td><td>要求整理全部仿真/非仿真/知识型/主线及支线问答成 HTML，且不要合并汇总。</td><td>生成并持续完善本学习手册 <a class="file-link" href="simulation_qa_guide.html">simulation_qa_guide.html</a>（含专题精讲与逐条不合并总档）。</td></tr>
+            <tr><td>38</td><td>11-23 19:05</td><td>独立支线补充</td><td>补充询问“室温变化率是如何反映电网遭受的冲击的，又是如何跟自适应惯量结合起来的”。</td><td>确认该问题原提于跨窗口独立支线（本对话不可跨读），现已现场完整解答并永久补充至 <a class="file-link" href="#k3">知识专题 #k3</a>。</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <footer>
+        生成位置：<code>D:\Antigravity\VAM_RIETES_Reproduction\docs\simulation_qa_guide.html</code> · 关联汇总报告：<a class="file-link" href="report.md">docs/report.md</a>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>
